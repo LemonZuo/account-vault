@@ -58,7 +58,7 @@ account-vault/
 | `DB_NAME` | 是 | 空 | 数据库名，需预先建库与表 |
 | `DB_CHARSET` | 否 | `utf8mb4` | 连接字符集 |
 | `SERVER_PORT` | 否 | `8080` | 后端监听端口；`ListenAddr` 自动补 `:` |
-| `LOG_LEVEL` | 否 | `info` | `debug / info / warn / error`；`debug` 时输出每条 SQL |
+| `LOG_LEVEL` | 否 | `info` | `debug / info / warn / error`；`debug` 时输出每条 SQL（参数以 `?` 占位） |
 
 Docker 层额外使用：
 
@@ -78,7 +78,7 @@ Docker 层额外使用：
 3. 输出 `account-vault starting`，附带 buildinfo（`Version / Commit / BuildID`）；
 4. `db.New(cfg)`：通过 GORM 连接 MySQL，logger 替换为 `logx.NewGormLogger`；
 5. `fs.Sub(frontendFS, "frontend/dist")`：从 embed 文件系统裁出前端根；
-6. `router.Setup(db, dist)`：装配 CORS、`/healthz`、`/api/*` 与 SPA fallback；
+6. `router.Setup(db, dist)`：装配 `/healthz`、`/api/*` 与 SPA fallback；
 7. `r.Run(cfg.ListenAddr())`：阻塞监听。
 
 后端不执行 AutoMigrate；表结构需在 MySQL 中预先创建（见 [deployment.md](./deployment.md#数据库准备)）。
@@ -128,6 +128,7 @@ git config core.hooksPath .githooks
 - 统一使用 `internal/logx`：自定义 slog handler，输出形如 `time level msg key=value`，必要时对值加引号；
 - GORM 错误与慢 SQL（> 300ms）通过 `logx.NewGormLogger` 分级输出；
 - `LOG_LEVEL=debug` 时打印每条 SQL，便于调试；生产建议 `info`；
+- 日志中的 SQL 一律只保留 `?` 占位符，不输出绑定参数，避免密码、令牌写入日志；
 - `/healthz` access log 被 Gin `SkipPaths` 主动屏蔽，避免容器探针每 5 分钟打印一行。
 
 ## 新增表

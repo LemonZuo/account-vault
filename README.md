@@ -55,4 +55,4 @@ cd frontend && npm install && npm run dev
 - **部署边界**：默认面向可信网络环境；如需公网暴露，应在外层增加访问控制。
 - **响应式**：宽度 ≥ 640px 显示左侧固定导航；移动端采用顶栏配合底部横向滚动 tab。
 - **新增 / 编辑**：底部弹出的卡片式 Modal，移动端表现接近原生 sheet。
-- **日志**：统一使用 `internal/logx`（slog + 自定义可读 handler）；gorm 错误与慢 SQL（> 300ms）自动按级别接入 logx，`LOG_LEVEL=debug` 时输出每条 SQL。
+- **日志**：统一使用 `internal/logx`（slog + 自定义可读 handler）；gorm 错误与慢 SQL（> 300ms）自动按级别接入 logx，`LOG_LEVEL=debug` 时输出每条 SQL（参数以 `?` 占位，不输出实际值）。

@@ -2,6 +2,7 @@ package router
 
 import (
 	"io/fs"
+	"net/http"
 	"strings"
 
 	"github.com/LemonZuo/account-vault/internal/buildinfo"
@@ -9,7 +10,6 @@ import (
 	"github.com/LemonZuo/account-vault/internal/model"
 	"github.com/LemonZuo/account-vault/internal/web"
 
-	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -33,19 +33,29 @@ var Tables = []TableMeta{
 	{Key: "middleware_account", Label: "中间件账号", Path: "middleware-account"},
 }
 
+// requireJSON 要求带请求体的写请求使用 application/json，否则返回 415。
+// 浏览器跨域发送 text/plain 等简单类型时不做预检，不拦截的话，任意网页都能盲写新增记录。
+// DELETE 无请求体，且跨域时必然触发预检，无需检查。
+func requireJSON(c *gin.Context) {
+	switch c.Request.Method {
+	case http.MethodPost, http.MethodPut, http.MethodPatch:
+		if !strings.EqualFold(c.ContentType(), "application/json") {
+			c.AbortWithStatusJSON(http.StatusUnsupportedMediaType, gin.H{"error": "Content-Type must be application/json"})
+			return
+		}
+	}
+	c.Next()
+}
+
 func Setup(db *gorm.DB, frontend fs.FS) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipPaths: []string{"/healthz"}}))
 	r.Use(gin.Recovery())
-	r.Use(cors.New(cors.Config{
-		AllowAllOrigins: true,
-		AllowMethods:    []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowHeaders:    []string{"Origin", "Content-Type", "Accept", "Authorization"},
-	}))
 
 	r.GET("/healthz", handler.Health(db))
 
 	api := r.Group("/api")
+	api.Use(requireJSON)
 
 	api.GET("/tables", func(c *gin.Context) {
 		c.JSON(200, gin.H{"data": Tables})

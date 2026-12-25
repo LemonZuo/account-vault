@@ -7,10 +7,10 @@ Account Vault 的 HTTP 接口分两类：根路径下的健康探针，以及 `/
 ## 通用约定
 
 - **前缀**：除 `/healthz` 外，所有接口位于 `/api/*`；
-- **数据格式**：请求与响应均为 JSON，UTF-8；
-- **CORS**：允许所有 Origin、`GET/POST/PUT/DELETE/OPTIONS` 方法、`Origin/Content-Type/Accept/Authorization` 头；
+- **数据格式**：请求与响应均为 JSON，UTF-8；`POST` / `PUT` 必须携带 `Content-Type: application/json`，否则返回 `415`；
+- **CORS**：不开启，浏览器仅允许同源访问；开发态由 Vite 将 `/api` 代理至后端；
 - **成功响应**：列表与单体接口统一返回 `{"data": ...}`，删除返回 `{"ok": true}`；
-- **错误响应**：`{"error": "<message>"}`，HTTP 状态码遵循通常约定（`400` 参数错误、`404` 路由未命中、`500` 服务端/DB 错误、`503` 健康检查降级）；
+- **错误响应**：`{"error": "<message>"}`，HTTP 状态码遵循通常约定（`400` 参数错误、`404` 路由未命中、`415` 请求体类型不是 JSON、`500` 服务端/DB 错误、`503` 健康检查降级）；
 - **鉴权**：无。后端假设运行在可信网络或反代鉴权之后。
 
 ## 健康检查与版本

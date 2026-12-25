@@ -16,6 +16,9 @@ type GormLogger struct {
 	debug         bool
 }
 
+// 编译期确认实现了 gorm.ParamsFilter；签名不符时 GORM 会静默跳过，重新打出明文参数。
+var _ gorm.ParamsFilter = GormLogger{}
+
 // NewGormLogger debug 为 true 时打印每条 SQL（对应 LOG_LEVEL=debug）。
 func NewGormLogger(debug bool) GormLogger {
 	return GormLogger{slowThreshold: 300 * time.Millisecond, debug: debug}
@@ -33,6 +36,11 @@ func (GormLogger) Warn(_ context.Context, msg string, data ...any) {
 
 func (GormLogger) Error(_ context.Context, msg string, data ...any) {
 	With("component", "gorm").Error(msg, "data", data)
+}
+
+// ParamsFilter 丢弃绑定参数，日志里的 SQL 只保留 ? 占位符，避免密码、令牌等写入日志。
+func (GormLogger) ParamsFilter(_ context.Context, sql string, _ ...any) (string, []any) {
+	return sql, nil
 }
 
 func (g GormLogger) Trace(_ context.Context, begin time.Time, fc func() (string, int64), err error) {
