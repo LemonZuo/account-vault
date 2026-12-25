@@ -223,7 +223,8 @@ export default function Layout() {
       </Drawer>
 
       <main className="flex-1 overflow-x-hidden">
-        <Outlet />
+        {/* 按表重建：避免弹窗、待删除项和未完成的请求带到另一张表 */}
+        <Outlet key={current.key} />
       </main>
 
       <CommandPalette
