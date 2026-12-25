@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Plus, Search, Loader2, Inbox } from 'lucide-react'
+import { Plus, Search, Loader2, Inbox, CircleAlert } from 'lucide-react'
 import { motion } from 'motion/react'
-import { api } from '../api'
+import { toast } from 'sonner'
+import { api, errorMessage } from '../api'
 import { getTable } from '../tables'
 import { getColorSet } from '../colors'
 import { cn } from '../lib/utils'
@@ -23,12 +24,16 @@ import {
   AlertDialogTitle,
 } from './ui/alert-dialog'
 
+// 新增时的初始值。引用必须稳定，否则父组件每次渲染都会触发 RecordForm 重置，清空已输入内容
+const EMPTY_RECORD: Record<string, any> = {}
+
 export default function TableView() {
   const { tableKey } = useParams<{ tableKey: string }>()
   const def = useMemo(() => (tableKey ? getTable(tableKey) : undefined), [tableKey])
 
   const [records, setRecords] = useState<Record<string, any>[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [kw, setKw] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Record<string, any> | null>(null)
@@ -37,9 +42,12 @@ export default function TableView() {
   const load = async () => {
     if (!def) return
     setLoading(true)
+    setLoadError('')
     try {
       const { data } = await api.get(`/${def.path}`)
       setRecords(data.data ?? [])
+    } catch (e) {
+      setLoadError(errorMessage(e, '请求失败'))
     } finally {
       setLoading(false)
     }
@@ -86,7 +94,12 @@ export default function TableView() {
     const r = pendingDelete
     if (!r) return
     setPendingDelete(null)
-    await api.delete(`/${def.path}/${r.id}`)
+    try {
+      await api.delete(`/${def.path}/${r.id}`)
+    } catch (e) {
+      toast.error(`删除失败：${errorMessage(e, '请求失败')}`)
+      return
+    }
     await load()
   }
 
@@ -138,6 +151,14 @@ export default function TableView() {
       {loading ? (
         <div className="flex justify-center py-20 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
+        </div>
+      ) : loadError ? (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-destructive/40 px-4 py-16 text-center">
+          <CircleAlert className="h-5 w-5 text-destructive" />
+          <p className="max-w-full break-words text-[13px] text-muted-foreground">加载失败：{loadError}</p>
+          <Button variant="outline" size="sm" onClick={load}>
+            重试
+          </Button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-center text-muted-foreground">
@@ -195,7 +216,7 @@ export default function TableView() {
       >
         <RecordForm
           fields={def.fields}
-          initial={editing ?? {}}
+          initial={editing ?? EMPTY_RECORD}
           onSubmit={onSubmit}
           onCancel={() => setModalOpen(false)}
         />

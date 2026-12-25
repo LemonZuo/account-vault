@@ -50,7 +50,7 @@ export const tables: TableDef[] = [
     fields: [
       { key: 'mail', label: '邮箱' },
       { key: 'password', label: '密码', type: 'password' },
-      { key: 'refresh_token', label: '刷新令牌', type: 'textarea' },
+      { key: 'refresh_token', label: '刷新令牌', type: 'password' },
       { key: 'tag', label: '标签' },
     ],
   },

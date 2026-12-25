@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { errorMessage } from '../api'
 import type { Field } from '../tables'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
@@ -16,6 +18,7 @@ export default function RecordForm({ fields, initial, onSubmit, onCancel }: Prop
   const [data, setData] = useState<Record<string, any>>({})
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     setData(initial ?? {})
@@ -29,8 +32,8 @@ export default function RecordForm({ fields, initial, onSubmit, onCancel }: Prop
     setErr('')
     try {
       await onSubmit(data)
-    } catch (e: any) {
-      setErr(e?.response?.data?.error || e?.message || '提交失败')
+    } catch (e) {
+      setErr(errorMessage(e, '提交失败'))
     } finally {
       setLoading(false)
     }
@@ -49,6 +52,27 @@ export default function RecordForm({ fields, initial, onSubmit, onCancel }: Prop
               onChange={(e) => set(f.key, e.target.value)}
               rows={3}
             />
+          ) : f.type === 'password' ? (
+            <div className="relative">
+              <Input
+                id={`field-${f.key}`}
+                type={revealed[f.key] ? 'text' : 'password'}
+                // new-password：阻止浏览器把已保存的密码自动填进来
+                autoComplete="new-password"
+                value={data[f.key] ?? ''}
+                placeholder={f.placeholder}
+                onChange={(e) => set(f.key, e.target.value)}
+                className="pr-9"
+              />
+              <button
+                type="button"
+                onClick={() => setRevealed((prev) => ({ ...prev, [f.key]: !prev[f.key] }))}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+                aria-label={`${revealed[f.key] ? '隐藏' : '显示'}${f.label}`}
+              >
+                {revealed[f.key] ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
           ) : (
             <Input
               id={`field-${f.key}`}

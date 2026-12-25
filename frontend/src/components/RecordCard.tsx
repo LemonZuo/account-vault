@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Copy, Check, Pencil, Trash2 } from 'lucide-react'
+import { Copy, Check, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TableDef } from '../tables'
 import { avatarColor, getColorSet } from '../colors'
+import { copyText } from '../lib/clipboard'
 import { cn } from '../lib/utils'
 import { Card } from './ui/card'
 import { Button } from './ui/button'
@@ -15,6 +16,9 @@ interface Props {
   onDelete: () => void
 }
 
+// 固定长度，不暴露密码的真实长度
+const MASK = '••••••••'
+
 function pickFirst(r: Record<string, any>, keys: string[]): string {
   for (const k of keys) {
     const v = r[k]
@@ -25,6 +29,7 @@ function pickFirst(r: Record<string, any>, keys: string[]): string {
 
 export default function RecordCard({ record, def, onEdit, onDelete }: Props) {
   const [copied, setCopied] = useState<string | null>(null)
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({})
 
   const title = pickFirst(record, def.titleKeys) || '(无标题)'
   const subtitle = def.subtitleKeys
@@ -39,7 +44,7 @@ export default function RecordCard({ record, def, onEdit, onDelete }: Props) {
   const copy = async (key: string, val: any) => {
     if (val === undefined || val === null) return
     try {
-      await navigator.clipboard.writeText(String(val))
+      await copyText(String(val))
       setCopied(key)
       setTimeout(() => setCopied((c) => (c === key ? null : c)), 1200)
     } catch {
@@ -111,6 +116,8 @@ export default function RecordCard({ record, def, onEdit, onDelete }: Props) {
           const v = record[f.key]
           const empty = v === undefined || v === null || String(v).trim() === ''
           const s = empty ? '' : String(v)
+          const secret = f.type === 'password'
+          const shown = !secret || !!revealed[f.key]
           return (
             <div key={f.key} className="group/row flex items-center gap-3 py-1 text-[12.5px]">
               <span className="w-14 shrink-0 text-muted-foreground">{f.label}</span>
@@ -119,10 +126,21 @@ export default function RecordCard({ record, def, onEdit, onDelete }: Props) {
               ) : (
                 <span
                   className="flex-1 min-w-0 truncate font-mono text-[12.5px] leading-relaxed"
-                  title={s}
+                  title={shown ? s : undefined}
                 >
-                  {s}
+                  {shown ? s : MASK}
                 </span>
+              )}
+              {!empty && secret && (
+                <button
+                  type="button"
+                  onClick={() => setRevealed((prev) => ({ ...prev, [f.key]: !prev[f.key] }))}
+                  className="shrink-0 rounded-md p-1 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90"
+                  title={`${shown ? '隐藏' : '显示'}${f.label}`}
+                  aria-label={`${shown ? '隐藏' : '显示'}${f.label}`}
+                >
+                  {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </button>
               )}
               {!empty && (
                 <button
